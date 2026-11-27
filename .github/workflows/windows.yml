@@ -1,0 +1,46 @@
+name: Windows PowerShell 5.1
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Parse and test on Windows PowerShell 5.1
+        shell: powershell
+        run: .\tests\Verify.ps1
+
+  release:
+    if: >-
+      github.event_name == 'push' &&
+      (github.ref == 'refs/tags/v1.0.0' ||
+      (github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish iNodeKeeper v1.0.0'))
+    needs: verify
+    runs-on: windows-2022
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and publish v1.0.0 assets
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          .\Build-Release.ps1
+          $tagArguments = @('--target', $env:GITHUB_SHA)
+          if ($env:GITHUB_REF -eq 'refs/tags/v1.0.0') { $tagArguments = @('--verify-tag') }
+          gh release create v1.0.0 @tagArguments --title "iNodeKeeper v1.0.0" --notes-file CHANGELOG.md dist/iNodeKeeper-v1.0.0.zip dist/iNodeKeeper-v1.0.0.zip.sha256
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

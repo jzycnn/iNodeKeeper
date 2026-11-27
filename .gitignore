@@ -1,0 +1,5 @@
+/dist/
+/CODEX_TASK.md
+config.json
+keeper_log.txt*
+*.log

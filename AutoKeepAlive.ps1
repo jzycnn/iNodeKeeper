@@ -306,14 +306,15 @@ function Stop-iNode {
 }
 
 function Start-iNodeAndConnect {
-    if (-not (Test-KeeperDesktop)) {
-        Write-KeeperLog 'Desktop unavailable before client start.'
-        return
-    }
-
+    # Relaunch even if the desktop locked after the caller stopped the client.
     Start-Process -FilePath $iNodePath -WorkingDirectory (Split-Path -Parent $iNodePath) -ErrorAction Stop
     Write-KeeperLog 'Started the iNode client.'
     Start-Sleep -Seconds 15
+
+    if (-not (Test-KeeperDesktop)) {
+        Write-KeeperLog 'Skipped connection attempt because the desktop is unavailable.'
+        return
+    }
 
     if ((Test-Network) -eq 'InternetReachable') {
         Write-KeeperLog 'Internet probe responded after restart.'

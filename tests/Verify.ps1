@@ -136,6 +136,25 @@ for ($round = 0; $round -lt 5; $round++) {
 Assert-Equal (Get-KeeperDecision $state 'WebUnreachable' $now.AddSeconds(75)) 'Restart' 'ICMP does not suppress restart indefinitely'
 Write-Host 'PASS: simulated transient failure, recovery, sustained failure, cooldown and rate limit'
 
+& {
+    # Model the desktop becoming unavailable after the client was stopped.
+    $iNodePath = 'C:\mock\iNodeClient.exe'
+    $launches = [Collections.Generic.List[string]]::new()
+    function Start-Process {
+        param($FilePath, $WorkingDirectory, $ErrorAction)
+        $launches.Add($FilePath)
+    }
+    function Start-Sleep { param($Seconds) }
+    function Test-KeeperDesktop { $false }
+    function Test-Network { throw 'The connection attempt should be skipped.' }
+    function Write-KeeperLog { param($Message) }
+
+    Start-iNodeAndConnect
+    Assert-Equal $launches.Count 1 'Relaunch when the desktop locks during a restart'
+    Assert-Equal $launches[0] $iNodePath 'Relaunch the configured client'
+}
+Write-Host 'PASS: simulated desktop lock between client stop and relaunch'
+
 $mutexName = "Global\iNodeKeeper-Test-$([guid]::NewGuid())"
 $mutex = Enter-KeeperMutex $mutexName
 try {

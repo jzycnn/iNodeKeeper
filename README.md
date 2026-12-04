@@ -8,11 +8,16 @@ iNodeKeeper 在 Windows 登录会话中监测外网连通性。持续异常时�
 - H3C iNode PC 7.3 或兼容版本。先用当前 Windows 用户在 iNode 界面手动配置并确认 Enter 能触发连接。
 - 当前用户可注册交互式计划任务，并可启动和结束自己的 iNode 客户端。受组织策略管理的电脑可能限制这些操作。
 
-## 下载、安装和启动
+## 安装和首次检查
 
-1. 从 [v1.0.0 Release](https://github.com/jzycnn/iNodeKeeper/releases/tag/v1.0.0) 下载 `iNodeKeeper-v1.0.0.zip` 并完整解压。发布页提供同名的 `.sha256` 文件，可与 `Get-FileHash .\iNodeKeeper-v1.0.0.zip -Algorithm SHA256` 的结果比对。
-2. 如果之前手动运行了旧版监控脚本，先在原窗口按 Ctrl+C。
-3. 双击 `Install.cmd`。安装会向当前用户的 `%LOCALAPPDATA%\iNodeKeeper` 写入脚本，注册计划任务并立即请求启动。以后该用户登录 Windows 时任务也会启动。
+1. 已拿到源码交付 ZIP 时，完整解压即可。也可以从 GitHub 仓库的 **Code → Download ZIP** 下载所需分支的源码。从 [发布页](https://github.com/jzycnn/iNodeKeeper/releases) 下载时，选择该版本的 `iNodeKeeper-*.zip`。如有配套的 `.sha256` 文件，可用 `Get-FileHash -LiteralPath '实际下载的 ZIP 路径' -Algorithm SHA256` 核对。
+2. 用平时操作 iNode 的 Windows 账号登录，先在 iNode 中手动连接一次。如果客户端安装在自定义目录，先按下文创建 `config.json`。如果之前手动运行了旧监控脚本，先在原窗口按 Ctrl+C。
+3. 在解压目录双击 `Install.cmd`。安装器会将监控脚本写入当前用户的 `%LOCALAPPDATA%\iNodeKeeper`，注册计划任务并请求启动。以后该用户登录 Windows 时，任务也会启动。
+4. 打开 Windows PowerShell，运行下方的日志命令。看到新的 `iNodeKeeper started` 和探测结果即表示监控已开始。如果没有新日志，查看任务计划程序里对应任务的状态和上次运行结果，也可按下文在前台运行以查看启动错误。
+
+```powershell
+Get-Content -LiteralPath "$env:USERPROFILE\iNodeKeeper\keeper_log.txt" -Tail 10
+```
 
 命令行安装使用系统自带的 Windows PowerShell。在解压目录执行下面的命令。
 
@@ -72,7 +77,7 @@ powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\AutoKeepAlive.ps1
 ## 限制与常见问题
 
 - **为什么任务启动后看不到窗口？** 监控任务在后台运行。查看日志，或用任务计划程序检查对应任务的状态。
-- **锁屏、注销或远程桌面断开后能自动认证吗？** 此流程依赖已登录且可用的交互桌面。发现桌面不可用时会跳过需要交互的操作。锁屏或注销期间无法保证重连。
+- **锁屏、注销或远程桌面断开后能自动认证吗？** 认证操作依赖已登录且可用的交互桌面。若在客户端停止后才锁屏，脚本仍会尝试把客户端重新启动，并在桌面不可用时跳过发送 Enter。
 - **日志显示跳过 Enter。** 确认 iNode 窗口可见、客户端以相同用户和权限运行，并检查 iNode 是否有弹窗。Windows 可能拒绝前台切换。脚本在发送前核验前台窗口和进程，但窗口焦点仍可能在核验与系统处理按键之间发生变化。
 - **能 ping 通却无法访问网页。** 查看各 Web 探测日志。代理、站点故障、区域限制或门户均可能影响外网探测。部分认证失效只能由 iNode 或网络管理员确认。
 - **运行安装脚本时拒绝访问。** 检查 Windows 任务计划程序和组织策略。用实际操作 iNode 的账号安装，避免以其他用户注册任务。
